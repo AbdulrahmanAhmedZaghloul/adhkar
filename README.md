@@ -1,36 +1,99 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+## أذكاري (عداد الذكر، الأذكار، الأدعية)
 
-## Getting Started
+تطبيق ويب مبني بـ Next.js يعرض:
+- عدّاد للذكر مع حفظ محلي.
+- أذكار منسّقة (صباح/مساء/النوم/بعد الصلاة... إلخ) قابلة للاختيار من Select مع بحث.
+- صفحة الأدعية مع بحث نصّي وتصنيفات في Select قابل للبحث.
+- وضع ليلي/نهاري مع حفظ التفضيل.
 
-First, run the development server:
+اللغة عربية بالكامل مع اتجاه RTL وخط Cairo.
 
+## المزايا
+- App Router + TypeScript + Tailwind (v4 عبر @import tailwindcss).
+- SEO: `metadata`, `sitemap.xml`, `robots.txt`, OG.
+- API داخلي يقرأ من `public/adkar.json` ويوحّد الصيغة.
+- مكوّن `TopBar` يحتوي رجوع + رابط الرئيسية + تبديل الثيم.
+- مكوّن `SearchableSelect` يجمع البحث والاختيار في عنصر واحد.
+
+## تشغيل محلي
+1) تثبيت الاعتمادات:
+```bash
+npm i
+```
+2) التشغيل:
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```
+افتح `http://localhost:3000`.
+
+## هيكلة المشروع المختصرة
+```
+src/
+  app/
+    api/
+      adhkar/route.ts     # API للأذكار من adkar.json (مع ?section=)
+      duas/route.ts       # API للأدعية من adkar.json
+    adhkar/page.tsx       # صفحة الأذكار مع Select قابل للبحث + عدادات
+    duas/page.tsx         # صفحة الأدعية مع بحث + Select قابل للبحث
+    counter/page.tsx      # عداد الذكر مع حفظ في localStorage
+    layout.tsx            # تخطيط عام + TopBar + خط Cairo + RTL
+    globals.css           # الثيم والألوان والخطوط
+  components/
+    TopBar.tsx            # شريط علوي (رجوع/الرئيسية/الثيم)
+    SearchableSelect.tsx  # عنصر اختيار مع بحث
+  lib/
+    adkarData.ts          # قراءة وتحويل adkar.json لصيغة موحّدة
+public/
+  adkar.json              # مصدر البيانات (الأذكار والأدعية)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## مصدر البيانات (adkar.json)
+الملف يحتوي كائنًا مفاتيحه أقسام مثل:
+- "أذكار الصباح"، "أذكار المساء"، "أذكار النوم"، "أذكار بعد السلام من الصلاة المفروضة"...
+- "أدعية قرآنية"، "أدعية الأنبياء"، إلخ.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+كل عنصر داخل كل قسم له البنية:
+```json
+{
+  "category": "أذكار الصباح",
+  "count": "3",
+  "description": "نص اختياري",
+  "reference": "مصدر/مرجع اختياري",
+  "content": "نص الذكر/الدعاء"
+}
+```
+ملاحظات:
+- الحقل `count` نصي وقد يحتوي أصفار بادئة، وسيتم تحويله إلى رقم.
+- يمكن إضافة/حذف/تعديل الأقسام بحرية، وسيتم جلبها تلقائيًا في الواجهة.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## نقاط الـAPI
+- GET `/api/adhkar`
+  - يعيد: `{ source, sections, morning?, evening? }`
+  - `sections`: قائمة الأقسام من نوع "أذكار ...".
+  - متوافق رجعيًا بإرجاع `morning` و`evening` عند عدم تمرير section.
+- GET `/api/adhkar?section=اسم_القسم`
+  - يعيد: `{ source, sections, items }` حيث `items` عناصر القسم المطلوب.
+- GET `/api/duas`
+  - يعيد: `{ source, categories, items }` الأقسام التي تبدأ بـ "أدعية ...".
 
-## Learn More
+## الثيم (نهاري/ليلي)
+- يُخزَّن في `localStorage` كمفتاح `theme` بقيم `light` أو `dark`.
+- يُطبّق عبر `data-theme` على عنصر `html` لتحكم ألوان CSS.
 
-To learn more about Next.js, take a look at the following resources:
+## إمكانية الوصول (A11y)
+- اتجاه RTL ولغة `lang="ar"` في `html`.
+- أزرار لها `aria-label` حيث يلزم.
+- تباين ألوان مناسب للوضعين.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## تحسينات مقترحة مستقبلًا
+- إضافة PWA (Manifest + Service Worker) ليعمل بدون إنترنت.
+- توليد OG Image ديناميكي.
+- كاش للقراءة من `adkar.json` لتقليل I/O.
+- تمييز/إبراز نتائج البحث، وتأخير (debounce) لمدخلات البحث.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## النشر
+- يدعم النشر على Vercel مباشرة.
+- حدّث `metadataBase` في `src/app/layout.tsx` إلى نطاقك بدل `https://example.com`.
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## رخصة
+الشفرة مفتوحة، بيانات الأذكار/الأدعية وفق مصادرها الشرعية. يُستحسن مراجعتها قبل الإنتاج.
